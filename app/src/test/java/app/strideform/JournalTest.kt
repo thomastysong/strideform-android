@@ -35,6 +35,21 @@ class JournalTest {
         assertEquals(workout.lifts.last(), done.lastLift("Back squat", date))
     }
 
+    @Test fun finishingAnotherRoutinePreservesThePlanForThatDay() {
+        val schedule = mapOf(yesterday to programs[3], date to programs[0])
+        val other = workout.copy(routine = programs[2], lifts = listOf(Lift("Bench press", 40.0, 8)))
+        val done = Journal(active = other, schedule = schedule).complete(other, 0, "", 121000)
+        assertEquals(schedule, done.schedule)
+        assertEquals(other.routine, done.history.single().routine)
+    }
+
+    @Test fun addingAnExerciseStillCompletesTheScheduledRoutine() {
+        val extended = workout.copy(routine = plan.copy(moves = plan.moves + "Calf raise"))
+        val done = Journal(active = extended, schedule = mapOf(yesterday to plan))
+            .complete(extended, 0, "", 121000)
+        assertTrue(done.schedule.isEmpty())
+    }
+
     @Test fun similarFeedbackOutweighsOppositeFeedbackOnDifferentDays() {
         val good = CheckIn(energy = 5, sleep = 9.0, soreness = 1)
         val low = CheckIn(energy = 1, sleep = 4.0, soreness = 5)

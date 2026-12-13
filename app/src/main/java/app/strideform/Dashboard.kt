@@ -46,7 +46,7 @@ fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String
             }
         }
     }
-    if (date in trained && j.active == null) {
+    if (date in trained && date !in j.schedule && j.active == null) {
         Tile {
             LineRow("Training logged", "Review your sets and progress", Icons.Rounded.CheckCircle) { go(4) }
             OutlinedButton(onClick = { go(1) }) { Text("Train again") }

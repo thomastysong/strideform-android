@@ -125,7 +125,12 @@ data class Journal(
             context = CheckIn(sleep = check.hours, mood = check.mood, energy = check.energy,
                 soreness = check.soreness, work = check.work)
         )
-        return copy(active = null, history = history + summary, schedule = schedule - current.date)
+        val planned = schedule[current.date]
+        // The logger can append extra exercises to a routine during a session.
+        val completedPlan = planned != null &&
+            current.routine.copy(moves = current.routine.moves.take(planned.moves.size)) == planned
+        return copy(active = null, history = history + summary,
+            schedule = if (completedPlan) schedule - current.date else schedule)
     }
 
     fun lastLift(move: String, date: String): Lift? = history.asReversed()
