@@ -40,6 +40,24 @@ class JournalUiTest {
         }
     }
 
+    @Test fun todaysPlanCanBeClearedAfterAnotherSession() {
+        val other = Workout(date, programs[2], lifts = listOf(Lift("Bench press", 40.0, 8)))
+        val tomorrow = LocalDate.parse(date).plusDays(1).toString()
+        ui.runOnIdle {
+            state.value = Journal(history = listOf(other),
+                schedule = mapOf(date to programs[3], tomorrow to programs[0]))
+        }
+        ui.onNodeWithText("LOWER BODY").assertExists()
+        ui.onNodeWithText("Start workout").assertExists()
+        ui.onNodeWithText("Clear scheduled workout").performScrollTo().performClick()
+        ui.onNodeWithText("Training logged").assertExists()
+        ui.runOnIdle {
+            assertEquals(mapOf(tomorrow to programs[0]), state.value.schedule)
+            assertEquals(listOf(other), state.value.history)
+            assertNull(state.value.active)
+        }
+    }
+
     @Test fun plannedUsdaFoodOnlyCountsAfterEating() {
         ui.onNodeWithText("Food").performClick()
         ui.onNodeWithText("Plan a meal").performScrollTo().performClick()

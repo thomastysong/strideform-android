@@ -57,6 +57,13 @@ fun WorkoutHero(j: Journal, date: String, today: String, save: Save, open: () ->
                 }
                 open()
             }
+            if (!future && current == null && planned != null) {
+                TextButton(onClick = {
+                    save { it.copy(schedule = it.schedule - date) }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Clear scheduled workout")
+                }
+            }
         }
     }
 }
