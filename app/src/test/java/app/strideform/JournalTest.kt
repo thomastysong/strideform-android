@@ -11,10 +11,24 @@ class JournalTest {
     @Test fun eachExerciseHasTwoAnimatedPosesAndCues() {
         assertEquals(45, exercises.size)
         for (exercise in exercises.values) {
-            val (start, end) = frames(exercise)
-            assertEquals(7, start.size)
-            assertEquals(7, end.size)
-            assertNotEquals(start, end)
+            val anatomy = exercise.anatomy()
+            assertTrue(anatomy.colors.any { it == 2f })
+            assertNotEquals(exercise.name, exercise.posture(0f), exercise.posture(1f))
+            val camera = Camera(exercise)
+            for (step in 0..20) {
+                val body = exercise.posture(step / 20f)
+                val markers = exercise.contacts(body)
+                assertTrue(markers.isNotEmpty())
+                assertTrue(markers.all { it.length().isFinite() })
+                for (side in body.sides) {
+                    assertEquals(exercise.name, 300f, (side.elbow - side.shoulder).length(), 1f)
+                    assertEquals(exercise.name, 300f, (side.elbow - side.grip).length(), 22f)
+                    assertEquals(exercise.name, 425f, (side.knee - side.hip).length(), 15f)
+                    assertEquals(exercise.name, 385f, (side.knee - side.ankle).length(), 22f)
+                }
+                val scene = Scene(body, anatomy.yaw, false)
+                assertTrue(camera.projection(scene, 1f).all { it.isFinite() })
+            }
             assertTrue(exercise.cue.isNotBlank())
         }
     }

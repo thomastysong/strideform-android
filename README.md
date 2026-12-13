@@ -6,7 +6,9 @@ Strideform is a local Android training journal for Android 8 and newer. Start a 
 
 In Train, open **Build a goal plan**. Pick muscle growth, strength or muscular endurance, then choose equipment, weekdays and a start date. Preview one, two or four weeks. The four-week template adds reps in weeks two and three and eases volume in week four. Choose mixed or vegetarian meals to populate Food, or skip the menu. An optional calorie target scales the sample portions. Mark meals eaten to count them. Replacing or ending a plan removes its remaining generated workouts and uneaten meals from today onward. Existing manual entries and completed sessions stay in the journal.
 
-Under **Train → Exercises**, filter 45 movements by goal, equipment or muscle. Tap a movement to play or step through a side-view guide. The same controls are available when adding exercises to a routine or an active workout.
+Under **Train → Exercises**, filter 45 movements by goal, equipment or muscle. Tap a movement for its offline 3D guide. Drag horizontally to orbit, use the magnifier for a closer view, or hold the start or end pose. Lime highlights the target muscles, orange shows supporting muscles and cyan rings indicate where to apply pressure or maintain contact. The highlights are coaching cues. The app does not measure individual force or muscle activity. The same controls are available when adding exercises to a routine or an active workout.
+
+The bundled mesh adapts [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html), © The Database Center for Life Science licensed under [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Strideform simplifies and mirrors selected version 4.0 meshes, adjusts proportions, adds modeled abdominal and latissimus dorsi shapes, and rigs the figure for illustrative movement.
 
 ## How recommendations work
 
