@@ -113,7 +113,7 @@ internal fun App(j: Journal, save: Save) {
                         }
                     }
                     when (tab) {
-                        0 -> Dashboard(j, date, today, save, { date = it }, { tab = it })
+                        0 -> Dashboard(j, date, today, save, { date = it }, { tab = it }) { profile = true }
                         1 -> Training(j, date, today, save, scroll) { tab = 4 }
                         2 -> Nutrition(j, date, today, save) { settings = true }
                         3 -> Life(j, date, today, save) { settings = true }

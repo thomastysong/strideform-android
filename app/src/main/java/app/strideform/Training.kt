@@ -132,7 +132,7 @@ fun Training(j: Journal, date: String, today: String, save: Save, scroll: Scroll
                 var whenToTrain by remember { mutableStateOf(maxOf(date, today)) }
                 DateButton(whenToTrain, "Plan for ") { whenToTrain = it }
                 OutlinedButton(onClick = {
-                    save { it.copy(schedule = it.schedule + (whenToTrain to r)) }
+                    save { it.copy(schedule = it.schedule + (whenToTrain to r.copy(planId = null))) }
                     preview = null
                 }, enabled = whenToTrain >= today) {
                     Text(if (whenToTrain in j.schedule) "Replace scheduled workout" else "Add to schedule")

@@ -26,7 +26,7 @@ private data class Listing(val files: List<DriveFile>, val incompleteSearch: Boo
 
 class DriveProblem(val detail: String) : Exception(detail)
 
-data class DrivePreview(val link: DriveLink, val backup: Backup?)
+data class BackupPreview(val link: DriveLink?, val backup: Backup?)
 
 class GoogleDrive(private val token: String,
                   private val base: HttpUrl = "https://www.googleapis.com/".toHttpUrl()) {
@@ -64,7 +64,7 @@ class GoogleDrive(private val token: String,
         }
     }
 
-    fun inspect(expected: DriveLink?): DrivePreview {
+    fun inspect(expected: DriveLink?): BackupPreview {
         val user = account()
         if (expected != null && user.sub != expected.subject) throw DriveProblem("Select the linked Google account.")
         val file = latest()
@@ -74,7 +74,7 @@ class GoogleDrive(private val token: String,
             }
         }
         val link = DriveLink(user.sub, user.email, file, backup?.created ?: 0, pending = backup == null)
-        return DrivePreview(link, backup)
+        return BackupPreview(link, backup)
     }
 
     fun upload(journal: Journal): DriveFile {

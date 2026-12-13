@@ -21,7 +21,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String) -> Unit, go: (Int) -> Unit) {
+fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String) -> Unit,
+              go: (Int) -> Unit, profile: () -> Unit) {
     val selected = LocalDate.parse(date)
     val monday = selected.minusDays(selected.dayOfWeek.value - 1L)
     val trained = j.trainingDays(monday, monday.plusDays(6))
@@ -74,6 +75,12 @@ fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String
             if (date > today) "Planned kcal" else "Calories") { go(2) }
         Stat(Icons.Rounded.Restaurant, Aqua, "${meals.sumOf { it.protein }.roundToInt()}g", "Protein") { go(2) }
         Stat(Icons.Rounded.Bedtime, Lilac, day.hours?.let { "${it.fmt()}h" } ?: "—", "Sleep") { go(3) }
+    }
+    if (date == today && j.profile.isBlank() && j.drive == null) {
+        Tile {
+            LineRow("Set up your profile", "Create a local profile or restore a backup",
+                Icons.Rounded.AccountCircle, Aqua, profile)
+        }
     }
     if (date <= today) {
         Tile {

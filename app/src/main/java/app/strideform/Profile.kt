@@ -24,15 +24,13 @@ import java.util.Date
 
 private fun timestamp(value: Long) = DateFormat.getDateTimeInstance().format(Date(value))
 
-private data class Preview(val link: DriveLink?, val backup: Backup?)
-
 @Composable
 fun ProfileSheet(j: Journal, save: Save, onRestore: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val link = j.drive
     var name by rememberSaveable(j.profile) { mutableStateOf(j.profile) }
-    var preview by remember { mutableStateOf<Preview?>(null) }
+    var preview by remember { mutableStateOf<BackupPreview?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
 
@@ -58,8 +56,7 @@ fun ProfileSheet(j: Journal, save: Save, onRestore: () -> Unit, close: () -> Uni
     }
 
     suspend fun checkDrive(token: String?) {
-        val result = withContext(Dispatchers.IO) { GoogleDrive(requireNotNull(token)).inspect(link) }
-        preview = Preview(result.link, result.backup)
+        preview = withContext(Dispatchers.IO) { GoogleDrive(requireNotNull(token)).inspect(link) }
     }
 
     val authError = "Couldn’t connect. Check your Google account, Drive access and network."
@@ -94,7 +91,7 @@ fun ProfileSheet(j: Journal, save: Save, onRestore: () -> Unit, close: () -> Uni
             val backup = withContext(Dispatchers.IO) {
                 requireNotNull(context.contentResolver.openInputStream(uri)).use(::readBackup)
             }
-            preview = Preview(null, backup)
+            preview = BackupPreview(null, backup)
         }
     }
 

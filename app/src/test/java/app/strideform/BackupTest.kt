@@ -55,7 +55,7 @@ class BackupTest {
             server.reply(data.archive().decodeToString())
             val restored = drive.inspect(null)
             assertEquals(data.copy(drive = null), restored.backup!!.journal)
-            assertFalse(restored.link.pending)
+            assertFalse(restored.link!!.pending)
             assertEquals(DriveFile("abc", "2"), restored.link.file)
         }
     }
