@@ -8,6 +8,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class JournalTest {
+    @Test fun pushUpSupportsStayPlantedThroughTheRep() {
+        for (name in listOf("Push-up", "Close-grip push-up", "Knee push-up")) {
+            val exercise = exercises.getValue(name)
+            val start = exercise.posture(0f)
+            for (step in 1..20) {
+                val body = exercise.posture(step / 20f)
+                for ((before, now) in start.sides.zip(body.sides)) {
+                    assertEquals(name, 0f, (now.grip - before.grip).length(), .01f)
+                    if (name == "Knee push-up") {
+                        assertEquals(name, 0f, (now.knee - before.knee).length(), .01f)
+                    } else {
+                        assertEquals(name, before.sole, now.sole)
+                        assertEquals(name, 0f, (now.ankle - before.ankle).length(), .01f)
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun eachExerciseHasTwoAnimatedPosesAndCues() {
         assertEquals(45, exercises.size)
         for (exercise in exercises.values) {

@@ -49,7 +49,14 @@ internal fun Exercise.posture(t: Float): Posture {
     val seated = pose in listOf("extension", "legCurl", "chestPress", "machinePress", "pulldown", "seatedRow")
     val step = (t * 3).coerceAtMost(1f)
     val drop = ((t - .33f) * 1.5f).coerceIn(0f, 1f)
-    val reach = if (pose == "climber") 0f else t
+    // Pivot the straight chain around the fixed support. Heights include the
+    // mesh below the knee joint or below the ankle with the toes tucked.
+    val onKnees = pose == "kneePush"
+    val supportHeight = if (onKnees) 55f else 193f
+    val supportToHip = if (onKnees) 425f else 810f
+    val supportToShoulder = supportToHip + 500f
+    val initialRise = 647f - supportHeight
+    val supportZ = 525f - sqrt(supportToShoulder * supportToShoulder - initialRise * initialRise)
     val overhead = if (pose == "pulldown") 1 - t else t
     val angle = when (pose) {
         "squat" -> 31f * t
@@ -60,16 +67,18 @@ internal fun Exercise.posture(t: Float): Posture {
         "crunch" -> -90f + 23f * t
         "bridge" -> -90f - 24f * t
         "super" -> 90f - 11f * t
-        "push", "climber" -> 68f + 18f * reach
-        "kneePush" -> 53f + 30f * t
         "legPress" -> -40f
         "pullup" -> -10f * t
         else -> 0f
     }
-    val spine = tilt(angle)
+    val spine = if (plank) {
+        val dropAtShoulder = if (pose == "climber") 0f else 417f * t
+        val vertical = (initialRise - dropAtShoulder) / supportToShoulder
+        Point3(0f, vertical, sqrt(1f - vertical * vertical))
+    } else tilt(angle)
     val forward = right.cross(spine)
     val pelvis = when {
-        plank -> Point3(0f, 647 - 417 * reach, 525f) - spine * 500f
+        plank -> Point3(0f, supportHeight, supportZ) + spine * supportToHip
         pose == "squat" -> Point3(0f, 882 - 410 * t, -235 * t)
         pose == "lunge" -> Point3(0f, 882 - 105 * step - 270 * drop, -266 * step)
         pose == "hinge" -> Point3(0f, 885 - 130 * t, -272 * t)
@@ -94,18 +103,20 @@ internal fun Exercise.posture(t: Float): Posture {
         var sole = front
         var knee: Point3? = null
         val ankle = when {
-            pose == "kneePush" -> {
+            onKnees -> {
                 knee = hip - spine * 425f
                 sole = tilt(170f)
                 knee + tilt(-66f) * 385f
             }
             moving -> {
-                knee = hip + tilt(-112f - t * 114f) * 425f + out * (92 * t)
-                sole = tilt(159f)
-                knee + tilt(-112f + 41 * t) * 385f
+                val start = atan2(-spine.z, -spine.y) * (180f / PI.toFloat())
+                knee = hip + tilt(start - t * (start + 226f)) * 425f + out * (92 * t)
+                sole = tilt(155f + 4f * t)
+                knee + tilt(start - t * (start + 71f)) * 385f
             }
             plank -> {
                 sole = tilt(155f)
+                knee = hip - spine * 425f
                 hip - spine * 810f
             }
             pose == "super" -> {
