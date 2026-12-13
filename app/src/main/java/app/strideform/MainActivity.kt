@@ -139,7 +139,7 @@ private fun Preferences(p: Settings, close: () -> Unit, done: (Settings) -> Unit
         Label("Training goal")
         Choices(listOf("Muscle", "Strength", "Endurance"), choice.focus) { choice = choice.copy(focus = it) }
         Label("Available equipment")
-        Choices(listOf("Gym", "Dumbbells", "Bodyweight"), choice.gear) { choice = choice.copy(gear = it) }
+        Choices(equipmentOptions, choice.gear) { choice = choice.copy(gear = it) }
         Label("Training days per week")
         Choices((1..7).map { it.toString() }, choice.days.toString()) { choice = choice.copy(days = it.toInt()) }
         Label("Weight unit")

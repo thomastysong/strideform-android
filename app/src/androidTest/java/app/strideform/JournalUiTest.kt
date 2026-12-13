@@ -58,6 +58,33 @@ class JournalUiTest {
         }
     }
 
+    @Test fun creatingLocalProfilePreservesJournal() {
+        ui.onNodeWithContentDescription("Profile and backup").performClick()
+        ui.onNodeWithText("Display name").performTextInput("Sam")
+        ui.onNodeWithText("Create local profile").performClick()
+        ui.runOnIdle {
+            assertEquals("Sam", state.value.profile)
+            assertNull(state.value.drive)
+        }
+    }
+
+    @Test fun buildAMusclePlanWithScaledVegetarianMeals() {
+        ui.onNodeWithText("Train").performClick()
+        ui.onNodeWithText("Build a goal plan").performScrollTo().performClick()
+        ui.onNodeWithText("Vegetarian").performScrollTo().performClick()
+        ui.onNodeWithText("Daily calories (optional)").performScrollTo().performTextInput("2300")
+        ui.onNodeWithText("Add plan to calendar").performScrollTo().performClick()
+        ui.runOnIdle {
+            val j = state.value
+            assertEquals("Muscle", j.goal?.focus)
+            assertEquals(12, j.schedule.size)
+            assertEquals(112, j.meals.size)
+            assertTrue(j.eaten(date).isEmpty())
+            assertTrue(j.meals.none { "chicken" in it.name || "salmon" in it.name })
+            assertEquals(2300.0, j.meals.filter { it.date == date }.sumOf { it.kcal }, 15.0)
+        }
+    }
+
     @Test fun previewMachineExerciseWhileCreatingRoutine() {
         ui.onNodeWithText("Train").performClick()
         ui.onNodeWithText("Create routine").performScrollTo().performClick()

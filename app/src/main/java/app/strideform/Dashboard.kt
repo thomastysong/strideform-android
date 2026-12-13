@@ -47,7 +47,17 @@ fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String
             }
         }
     }
-    if (date in trained && date !in j.schedule && j.active == null) {
+    val recovery = j.goal?.let { date in it.start..it.end } == true && date !in trained &&
+        date !in j.schedule && j.active == null
+    if (recovery) {
+        Tile {
+            Label("Goal plan", Lime)
+            Title("Recovery day")
+            val next = j.schedule.keys.filter { it > date }.minOrNull()
+            if (next != null) LineRow(j.schedule.getValue(next).name, next, Icons.Rounded.CalendarMonth) { pick(next) }
+            TextButton({ go(1) }) { Text("Train anyway") }
+        }
+    } else if (date in trained && date !in j.schedule && j.active == null) {
         Tile {
             LineRow("Training logged", "Review your sets and progress", Icons.Rounded.CheckCircle) { go(4) }
             OutlinedButton(onClick = { go(1) }) { Text("Train again") }
@@ -70,7 +80,7 @@ fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String
             LineRow(if (day.mood == null) "How are you feeling?" else "Mood  ${day.mood}/5",
                 "Sleep, energy and daily check-in", Icons.Rounded.SentimentSatisfiedAlt, Lilac) { go(3) }
         }
-        if (date !in trained && date !in j.schedule && j.active == null) {
+        if (!recovery && date !in trained && date !in j.schedule && j.active == null) {
             val advice = j.advise(date)
             Tile {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Gap) {

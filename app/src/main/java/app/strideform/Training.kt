@@ -81,6 +81,7 @@ fun Training(j: Journal, date: String, today: String, save: Save, scroll: Scroll
         WorkoutHero(j, date, today, save) {}
         val suggested = j.schedule[date] ?: j.advise(date).plan
         TextButton(onClick = { preview = suggested }) { Text("View exercises & form") }
+        GoalCard(j, date, today, save)
         if (date <= today) {
             Tile {
                 LineRow("Log cardio", "Run, walk, cycle or swim", Icons.AutoMirrored.Rounded.DirectionsRun, Aqua) { cardio = true }

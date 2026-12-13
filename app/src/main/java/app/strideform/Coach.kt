@@ -105,6 +105,7 @@ fun Journal.advise(date: String): Advice {
     val pair = when (settings.gear) {
         BW -> programs.takeLast(2)
         DB -> programs.slice(4..5)
+        "Machines" -> machineRoutines
         else -> programs.take(2)
     }
     val cutoff = LocalDate.parse(date).minusDays(1).toString()

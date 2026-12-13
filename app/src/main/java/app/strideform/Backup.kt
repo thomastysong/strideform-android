@@ -51,6 +51,7 @@ fun readBackup(input: InputStream): Backup {
         j.cardio.map { it.date } + workouts.map { it.date } +
         j.cycles.flatMap { listOfNotNull(it.start, it.end) }
     dates.forEach { LocalDate.parse(it) }
+    j.goal?.let { require(LocalDate.parse(it.start) <= LocalDate.parse(it.end) && it.id.isNotBlank()) }
     j.days.values.forEach { day ->
         day.sleepStart?.let { LocalTime.parse(it) }
         day.workStart?.let { LocalTime.parse(it) }

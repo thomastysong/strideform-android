@@ -72,11 +72,13 @@ data class Meal(
     val source: String = "Manual",
     val fiber: Double? = null,
     val sodium: Double? = null,
-    val id: String = id()
+    val id: String = id(),
+    val planId: String? = null
 )
 
 @Serializable
-data class Routine(val name: String, val moves: List<String>, val sets: Int = 3, val reps: Int = 10)
+data class Routine(val name: String, val moves: List<String>, val sets: Int = 3, val reps: Int = 10,
+                   val planId: String? = null)
 
 @Serializable
 data class Lift(val move: String, val kg: Double, val reps: Int, val id: String = id())
@@ -112,7 +114,8 @@ data class Journal(
     val history: List<Workout> = emptyList(),
     val cardio: List<Cardio> = emptyList(),
     val profile: String = "",
-    val drive: DriveLink? = null
+    val drive: DriveLink? = null,
+    val goal: Goal? = null
 ) {
     fun day(date: String) = days[date] ?: CheckIn()
     fun updateDay(date: String, change: (CheckIn) -> CheckIn) =
