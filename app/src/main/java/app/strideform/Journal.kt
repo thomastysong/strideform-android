@@ -1,5 +1,7 @@
 package app.strideform
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.math.RoundingMode
@@ -83,11 +85,13 @@ data class Routine(val name: String, val moves: List<String>, val sets: Int = 3,
 @Serializable
 data class Lift(val move: String, val kg: Double, val reps: Int, val id: String = id())
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Workout(
     val date: String,
     val routine: Routine,
-    val start: Long = System.currentTimeMillis(),
+    // Omitting a same-millisecond default would reset the timer when restored.
+    @EncodeDefault val start: Long = System.currentTimeMillis(),
     val lifts: List<Lift> = emptyList(),
     val restUntil: Long = 0,
     val minutes: Int = 0,

@@ -20,6 +20,7 @@ class BackupTest {
 
     @Test fun fullJournalRoundTripExcludesGoogleConnection() {
         val bytes = data.archive()
+        assertTrue(bytes.decodeToString().contains("\"start\":${data.active!!.start}"))
         assertFalse(bytes.decodeToString().contains(account.email))
         assertEquals(data.copy(drive = null), readBackup(bytes.inputStream()).journal)
         val synced = data.copy(drive = account.copy(pending = false))
