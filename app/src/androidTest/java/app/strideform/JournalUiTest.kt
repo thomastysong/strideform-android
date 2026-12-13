@@ -58,6 +58,18 @@ class JournalUiTest {
         }
     }
 
+    @Test fun previewMachineExerciseWhileCreatingRoutine() {
+        ui.onNodeWithText("Train").performClick()
+        ui.onNodeWithText("Create routine").performScrollTo().performClick()
+        ui.onNodeWithText("Routine name").performTextInput("Quad day")
+        ui.onNodeWithText("Machines").performScrollTo().performClick()
+        ui.onNodeWithText("Leg extension").performScrollTo().performClick()
+        ui.onNodeWithText("End").performScrollTo().performClick()
+        ui.onNodeWithText("Add to routine").performScrollTo().performClick()
+        ui.onNodeWithText("Save routine  ·  1 selected").performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(listOf("Leg extension"), state.value.routines.single().moves) }
+    }
+
     @Test fun plannedUsdaFoodOnlyCountsAfterEating() {
         ui.onNodeWithText("Food").performClick()
         ui.onNodeWithText("Plan a meal").performScrollTo().performClick()

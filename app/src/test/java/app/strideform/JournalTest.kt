@@ -8,6 +8,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class JournalTest {
+    @Test fun eachExerciseHasTwoAnimatedPosesAndCues() {
+        assertEquals(45, exercises.size)
+        for (exercise in exercises.values) {
+            val (start, end) = frames(exercise)
+            assertEquals(7, start.size)
+            assertEquals(7, end.size)
+            assertNotEquals(start, end)
+            assertTrue(exercise.cue.isNotBlank())
+        }
+    }
+
     private val date = "2026-06-09"
     private val yesterday = "2026-06-08"
     private val plan = programs.first()
