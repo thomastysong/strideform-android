@@ -22,7 +22,8 @@ private val mime = "application/json".toMediaType()
 private data class GoogleUser(val sub: String, val email: String, val email_verified: Boolean)
 
 @Serializable
-private data class Listing(val files: List<DriveFile>, val incompleteSearch: Boolean = false)
+private data class Listing(val files: List<DriveFile>, val incompleteSearch: Boolean = false,
+                           val nextPageToken: String? = null)
 
 class DriveProblem(val detail: String) : Exception(detail)
 
@@ -54,13 +55,18 @@ class GoogleDrive(private val token: String,
         val url = base.newBuilder().addPathSegments("drive/v3/files")
             .addQueryParameter("spaces", "appDataFolder")
             .addQueryParameter("q", "name = 'strideform.json' and trashed = false")
-            .addQueryParameter("fields", "incompleteSearch,files(id,version)")
+            .addQueryParameter("fields", "nextPageToken,incompleteSearch,files(id,version)")
             .addQueryParameter("orderBy", "modifiedTime desc")
             .addQueryParameter("pageSize", "1").build()
-        return execute(request(url.toString())) {
-            val result = json.decodeFromString<Listing>(it.body!!.string())
+        var page = url
+        while (true) {
+            val result = execute(request(page.toString())) {
+                json.decodeFromString<Listing>(it.body!!.string())
+            }
             if (result.incompleteSearch) throw IOException()
-            result.files.firstOrNull()
+            result.files.firstOrNull()?.let { return it }
+            val token = result.nextPageToken ?: return null
+            page = url.newBuilder().addQueryParameter("pageToken", token).build()
         }
     }
 

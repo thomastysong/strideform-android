@@ -60,6 +60,20 @@ class BackupTest {
         }
     }
 
+    @Test fun emptyFirstPageDoesNotHideExistingBackup() {
+        MockWebServer().use { server ->
+            val drive = GoogleDrive("test", server.url("/"))
+            server.reply(user)
+            server.reply("""{"files":[],"nextPageToken":"abc+/="}""")
+            server.reply(listing)
+            server.reply(data.archive().decodeToString())
+            assertEquals(data.copy(drive = null), drive.inspect(null).backup!!.journal)
+            server.takeRequest()
+            assertTrue(server.takeRequest().requestUrl!!.queryParameter("fields")!!.contains("nextPageToken"))
+            assertEquals("abc+/=", server.takeRequest().requestUrl!!.queryParameter("pageToken"))
+        }
+    }
+
     @Test fun updateOnlyTheLinkedAccountsUnchangedBackup() {
         MockWebServer().use { server ->
             val drive = GoogleDrive("test", server.url("/"))
