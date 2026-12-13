@@ -70,15 +70,16 @@ class GoogleDrive(private val token: String,
         }
     }
 
+    private fun download(file: DriveFile): Backup =
+        execute(request("drive/v3/files/${file.id}?alt=media")) { response ->
+            readBackup(response.body!!.byteStream())
+        }
+
     fun inspect(expected: DriveLink?): BackupPreview {
         val user = account()
         if (expected != null && user.sub != expected.subject) throw DriveProblem("Select the linked Google account.")
         val file = latest()
-        val backup = file?.let {
-            execute(request("drive/v3/files/${it.id}?alt=media")) { response ->
-                readBackup(response.body!!.byteStream())
-            }
-        }
+        val backup = file?.let(::download)
         val link = DriveLink(user.sub, user.email, file, backup?.created ?: 0, pending = backup == null)
         return BackupPreview(link, backup)
     }
@@ -87,7 +88,11 @@ class GoogleDrive(private val token: String,
         val link = requireNotNull(journal.drive)
         if (account().sub != link.subject) throw DriveProblem("Reconnect the linked Google account.")
         val file = latest()
-        if (file != link.file) throw DriveProblem("Drive changed on another device. Check Drive to restore its copy.")
+        if (file != link.file) {
+            // A previous upload can succeed even if its response never reaches the worker.
+            if (file != null && download(file).journal == journal.copy(drive = null)) return file
+            throw DriveProblem("Drive changed on another device. Check Drive to restore its copy.")
+        }
         val content = journal.archive().toRequestBody(mime)
         val upload = "upload/drive/v3/files"
         val builder = if (file == null) {
@@ -104,6 +109,13 @@ class GoogleDrive(private val token: String,
             request("$upload/${file.id}?uploadType=media&fields=id,version")
                 .apply { if (tag != null) header("If-Match", tag) }.patch(content)
         }
-        return execute(builder) { json.decodeFromString<DriveFile>(it.body!!.string()) }
+        return try {
+            execute(builder) { json.decodeFromString<DriveFile>(it.body!!.string()) }
+        } catch (failure: IOException) {
+            // Reconcile the attempted snapshot before a queued edit replaces it.
+            val saved = latest()
+            if (saved != null && saved != file && download(saved).journal == journal.copy(drive = null)) saved
+            else throw failure
+        }
     }
 }

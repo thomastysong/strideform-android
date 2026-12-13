@@ -74,6 +74,24 @@ class BackupTest {
         }
     }
 
+    @Test fun lostUploadResponseAndRetryAdoptTheMatchingVersionWithoutRewriting() {
+        MockWebServer().use { server ->
+            val drive = GoogleDrive("test", server.url("/"))
+            server.reply(user)
+            server.reply("""{"files":[]}""")
+            server.enqueue(MockResponse().setResponseCode(504))
+            server.reply(listing)
+            server.reply(data.archive().decodeToString())
+            assertEquals(DriveFile("abc", "2"), drive.upload(data))
+            server.reply(user)
+            server.reply(listing)
+            server.reply(data.archive().decodeToString())
+            val stale = data.copy(drive = account.copy(file = DriveFile("abc", "1")))
+            assertEquals(DriveFile("abc", "2"), drive.upload(stale))
+            assertEquals(8, server.requestCount)
+        }
+    }
+
     @Test fun updateOnlyTheLinkedAccountsUnchangedBackup() {
         MockWebServer().use { server ->
             val drive = GoogleDrive("test", server.url("/"))
@@ -90,10 +108,11 @@ class BackupTest {
             assertEquals(linked.copy(drive = null), readBackup(update.body.inputStream()).journal)
             server.reply(user)
             server.reply(listing)
+            server.reply(data.copy(profile = "Different").archive().decodeToString())
             assertThrows(DriveProblem::class.java) { drive.upload(data) }
             server.reply(user.replace("one", "two"))
             assertThrows(DriveProblem::class.java) { drive.upload(linked) }
-            assertEquals(7, server.requestCount)
+            assertEquals(8, server.requestCount)
         }
     }
 }
