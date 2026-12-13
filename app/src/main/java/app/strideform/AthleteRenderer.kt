@@ -83,9 +83,9 @@ private fun FloatArray.transform(index: Int, origin: Point3, x: Point3, y: Point
 private fun Posture.bones(): FloatArray {
     val result = FloatArray(16 * 11)
     result.transform(0, pelvis, right, spine, forward)
-    fun segment(index: Int, bind: Point3, start: Point3, end: Point3, length: Float) {
+    fun segment(index: Int, bind: Point3, start: Point3, end: Point3, length: Float, axis: Point3 = right) {
         val y = (start - end) * (1f / length)
-        val z = right.cross(y).unit()
+        val z = axis.cross(y).unit()
         val x = y.cross(z).unit()
         result.transform(index, start - x * bind.x - y * bind.y, x, y, z)
     }
@@ -95,7 +95,7 @@ private fun Posture.bones(): FloatArray {
         val arm = right * (sign * 190)
         val leg = right * (sign * 85)
         segment(base + 1, arm + up * 500f, side.shoulder, side.elbow, 300f)
-        segment(base + 2, arm + up * 200f, side.elbow, side.grip, 300f)
+        segment(base + 2, arm + up * 200f, side.elbow, side.grip, 300f, side.gripAxis)
         segment(base + 3, leg, side.hip, side.knee, 425f)
         segment(base + 4, leg - up * 425f, side.knee, side.ankle, 385f)
         val y = side.sole.cross(right)

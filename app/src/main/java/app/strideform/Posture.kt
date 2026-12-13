@@ -24,7 +24,8 @@ internal fun tilt(degrees: Float): Point3 {
 
 internal data class Limb(
     val shoulder: Point3, val elbow: Point3, val grip: Point3,
-    val hip: Point3, val knee: Point3, val ankle: Point3, val sole: Point3
+    val hip: Point3, val knee: Point3, val ankle: Point3, val sole: Point3,
+    val gripAxis: Point3
 )
 internal data class Posture(val pelvis: Point3, val spine: Point3, val sides: List<Limb>) {
     val chest = pelvis + spine * 500f
@@ -43,6 +44,7 @@ private fun joint(delta: Point3, bend: Point3, upper: Float, lower: Float): Poin
 
 internal fun Exercise.posture(t: Float): Posture {
     val floorPress = name == "Floor press"
+    val hammer = name == "Hammer curl"
     val close = name.startsWith("Close-grip")
     val plank = pose in listOf("push", "kneePush", "climber")
     val lying = pose == "crunch" || pose == "bridge" || floorPress
@@ -183,8 +185,11 @@ internal fun Exercise.posture(t: Float): Posture {
             }
             pose == "curl" || pose == "pushdown" -> {
                 val flex = if (pose == "curl") 13 + 125 * t else 92 - 78 * t
-                pole = up * -1f
-                up * -300f + tilt(180f - flex) * 300f + out * 28f
+                // Leave room for the hammer curl plates beside the thighs.
+                val upperArm = if (hammer) out * 72f - up * sqrt(300f * 300f - 72f * 72f)
+                    else up * -300f + out * 28f
+                pole = if (hammer) upperArm else up * -1f
+                upperArm + tilt(180f - flex) * 300f
             }
             pose == "raise" -> tilt(169f - 79 * t) * 594f + out * 34f
             pose == "kick" -> spine * -300f + tilt(-174f + 56 * t) * 300f + out * 44f
@@ -220,7 +225,11 @@ internal fun Exercise.posture(t: Float): Posture {
             seated || pose == "legPress" -> spine * -474f + out * 45f + forward * 158f
             else -> resting
         }
-        Limb(shoulder, shoulder + joint(arm, pole, 300f, 300f), shoulder + arm, hip, leg, ankle, sole)
+        val elbow = shoulder + joint(arm, pole, 300f, 300f)
+        val grip = shoulder + arm
+        // Turn both palms inward and keep the handles perpendicular to the forearms.
+        val gripAxis = if (hammer) out.cross(elbow - grip).unit() else right
+        Limb(shoulder, elbow, grip, hip, leg, ankle, sole, gripAxis)
     }
     return Posture(pelvis, spine, sides)
 }

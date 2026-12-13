@@ -7,12 +7,13 @@ internal fun drawGear(
     fun crossbar(center: Point3, width: Float, radius: Float, shade: Float = .58f) {
         bar(center - right * width, center + right * width, radius, shade)
     }
-    fun weight(center: Point3, dumbbell: Boolean) {
+    fun weight(center: Point3, dumbbell: Boolean, axis: Point3 = right) {
         val offset = if (dumbbell) 94f else 581f
         val plate = if (dumbbell) 83f else 166f
-        crossbar(center, offset + 79, 16f, .84f)
+        val halfHandle = axis * (offset + 79)
+        bar(center - halfHandle, center + halfHandle, 16f, .84f)
         for (sign in listOf(1f, -1f)) {
-            val side = right * sign
+            val side = axis * sign
             val start = center + side * offset
             bar(start, start + side * 53f, plate, .36f)
             bar(start + side * 53f, start + side * 60f, plate * .73f, .52f)
@@ -31,7 +32,7 @@ internal fun drawGear(
                     bar(top, top - up * 40f, 94f, .49f)
                 }
             }
-            else -> body.sides.forEach { weight(it.grip, true) }
+            else -> body.sides.forEach { weight(it.grip, true, it.gripAxis) }
         }
         "Kettlebell" -> {
             val handle = if (move.pose == "row") body.sides.last().grip else hands

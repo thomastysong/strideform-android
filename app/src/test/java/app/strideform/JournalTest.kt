@@ -8,6 +8,28 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class JournalTest {
+    @Test fun hammerCurlTurnsHandsAndDumbbellsTogether() {
+        val hammer = exercises.getValue("Hammer curl")
+        val regular = exercises.getValue("Dumbbell curl")
+        for (step in 0..20) {
+            val t = step / 20f
+            val body = hammer.posture(t)
+            val handles = mutableListOf<Point3>()
+            drawGear(hammer, body) { start, end, radius, _ ->
+                if (radius == 16f) handles += (end - start).unit()
+            }
+            assertEquals(2, handles.size)
+            for ((side, axis) in body.sides.zip(handles)) {
+                assertEquals(0f, axis.x, .001f)
+                assertEquals(1f, axis.dot(side.gripAxis), .001f)
+                val forearm = (side.elbow - side.grip).unit()
+                assertEquals(0f, axis.dot(forearm), .001f)
+                assertTrue(axis.cross(forearm).x * side.grip.x < 0f)
+            }
+            assertTrue(regular.posture(t).sides.all { it.gripAxis == right })
+        }
+    }
+
     @Test fun floorPressStopsWithUpperArmsOnFloorAndForearmsVertical() {
         val press = exercises.getValue("Floor press")
         for (step in 0..20) {
