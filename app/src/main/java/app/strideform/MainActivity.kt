@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -34,10 +35,14 @@ class MainActivity : ComponentActivity() {
         val stream = journal.data.catch {
             Toast.makeText(this@MainActivity, "Couldn’t read your journal. Reopen the app to retry.", Toast.LENGTH_LONG).show()
         }
+        lifecycleScope.launch {
+            if (stream.firstOrNull()?.drive?.pending == true) queueBackup()
+        }
         val save: Save = { change ->
             lifecycleScope.launch {
                 try {
-                    journal.updateData { change(it) }
+                    val updated = journal.updateData { it.edited(change) }
+                    if (updated.drive?.pending == true) queueBackup()
                 } catch (e: java.io.IOException) {
                     Toast.makeText(this@MainActivity, "Couldn’t save. Check available storage and retry.", Toast.LENGTH_LONG).show()
                 }
@@ -64,6 +69,7 @@ internal fun App(j: Journal, save: Save) {
     var today by remember { mutableStateOf(LocalDate.now().toString()) }
     var date by rememberSaveable { mutableStateOf(today) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    var profile by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
             val newDay = LocalDate.now().toString()
@@ -89,6 +95,10 @@ internal fun App(j: Journal, save: Save) {
                 Text("STRIDEFORM", fontFamily = Condensed, fontSize = 21.sp, letterSpacing = 1.1.sp)
                 Spacer(Modifier.weight(1f))
                 if (date != today) TextButton(onClick = { date = today }) { Text("Today") }
+                IconButton(onClick = { profile = true }) {
+                    Icon(Icons.Rounded.AccountCircle, "Profile and backup",
+                        tint = if (j.drive?.problem != null) Peach else White)
+                }
                 IconButton(onClick = { settings = true }) { Icon(Icons.Rounded.Tune, "Preferences") }
             }
             key(tab, date, tab == 1 && j.active != null) {
@@ -103,7 +113,7 @@ internal fun App(j: Journal, save: Save) {
                         }
                     }
                     when (tab) {
-                        0 -> Dashboard(j, date, today, save, { date = it }, { tab = it })
+                        0 -> Dashboard(j, date, today, save, { date = it }, { tab = it }) { profile = true }
                         1 -> Training(j, date, today, save, scroll) { tab = 4 }
                         2 -> Nutrition(j, date, today, save) { settings = true }
                         3 -> Life(j, date, today, save) { settings = true }
@@ -113,6 +123,7 @@ internal fun App(j: Journal, save: Save) {
             }
         }
     }
+    if (profile) ProfileSheet(j, save, onRestore = { tab = 0; date = today }) { profile = false }
     if (settings) Preferences(j.settings, { settings = false }) { value ->
         save { it.copy(settings = value) }
         settings = false
@@ -128,7 +139,7 @@ private fun Preferences(p: Settings, close: () -> Unit, done: (Settings) -> Unit
         Label("Training goal")
         Choices(listOf("Muscle", "Strength", "Endurance"), choice.focus) { choice = choice.copy(focus = it) }
         Label("Available equipment")
-        Choices(listOf("Gym", "Dumbbells", "Bodyweight"), choice.gear) { choice = choice.copy(gear = it) }
+        Choices(equipmentOptions, choice.gear) { choice = choice.copy(gear = it) }
         Label("Training days per week")
         Choices((1..7).map { it.toString() }, choice.days.toString()) { choice = choice.copy(days = it.toInt()) }
         Label("Weight unit")
@@ -144,7 +155,7 @@ private fun Preferences(p: Settings, close: () -> Unit, done: (Settings) -> Unit
             Text("Andro / cycle journal", Modifier.weight(1f), fontWeight = FontWeight.Bold)
             Switch(choice.showCycles, { choice = choice.copy(showCycles = it) })
         }
-        Detail("Your journal stays on this device. Hiding cycles keeps your entries. Clearing app storage or uninstalling erases your journal.")
+        Detail("Hiding cycles keeps your entries. Backups include hidden cycles. Manage Google Drive in Profile.")
         val valid = listOf(kcal, protein).all { it.isEmpty() || (it.toIntOrNull() ?: 0) > 0 }
         if (!valid) Detail("Use positive whole numbers or leave blank.", Peach)
         Action("Save preferences", valid) {
