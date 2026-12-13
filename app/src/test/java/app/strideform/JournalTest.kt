@@ -8,6 +8,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class JournalTest {
+    @Test fun floorPressStopsWithUpperArmsOnFloorAndForearmsVertical() {
+        val press = exercises.getValue("Floor press")
+        for (step in 0..20) {
+            for (side in press.posture(step / 20f).sides) {
+                assertTrue(side.elbow.y >= 43.9f)
+                if (step == 20) {
+                    assertEquals(44f, side.elbow.y, .1f)
+                    assertEquals(side.elbow.x, side.grip.x, .1f)
+                    assertEquals(side.elbow.z, side.grip.z, .1f)
+                }
+            }
+        }
+    }
+
     @Test fun pushUpSupportsStayPlantedThroughTheRep() {
         for (name in listOf("Push-up", "Close-grip push-up", "Knee push-up")) {
             val exercise = exercises.getValue(name)

@@ -159,9 +159,16 @@ internal fun Exercise.posture(t: Float): Posture {
             }
             pose == "bench" || pose == "chestPress" -> {
                 pole = spine * -1f + out * (if (close) .18f else 1.6f)
-                val depth = if (floorPress) 310f else 210f
                 val width = if (close) 0f else 143f
-                val low = out * width + forward * depth - spine * (if (close) 234f else 150f)
+                val low = if (floorPress) {
+                    // The mesh extends 44 mm below the elbow. Stack the hand
+                    // over that joint when the back of the arm meets the floor.
+                    val descent = shoulder.y - 44f
+                    val spread = sqrt(300f * 300f - descent * descent)
+                    pole.unit() * spread + up * (300f - descent)
+                } else {
+                    out * width + forward * 210f - spine * (if (close) 234f else 150f)
+                }
                 val high = forward * 591f + out * (if (gear == "Dumbbells") 12f else width)
                 low.mix(high, if (pose == "bench") 1 - t else t)
             }
