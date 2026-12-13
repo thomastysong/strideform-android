@@ -85,6 +85,19 @@ class JournalUiTest {
         }
     }
 
+    @Test fun confirmingTheSameScheduledDayPreservesGoalMembership() {
+        val goal = Goal("Muscle", date, date)
+        val session = programs.first().copy(planId = goal.id)
+        ui.runOnIdle { state.value = Journal(goal = goal, schedule = mapOf(date to session)) }
+        ui.onNodeWithText("Train").performClick()
+        ui.onNodeWithText("View exercises & form").performScrollTo().performClick()
+        ui.onNodeWithText("Replace scheduled workout").performScrollTo().performClick()
+        ui.runOnIdle {
+            assertEquals(session, state.value.schedule[date])
+            assertTrue(state.value.removeGoal(date).schedule.isEmpty())
+        }
+    }
+
     @Test fun previewMachineExerciseWhileCreatingRoutine() {
         ui.onNodeWithText("Train").performClick()
         ui.onNodeWithText("Create routine").performScrollTo().performClick()
