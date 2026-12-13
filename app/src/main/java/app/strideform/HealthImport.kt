@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 
-private const val privacy = "Strideform reads steps for the chosen day and sleep from noon the day before through noon that day. These totals stay in your local journal. Sleep can adjust training suggestions. You can remove imported totals in Life and revoke access in Health Connect. Strideform does not upload or sell data."
+private const val privacy = "Strideform reads steps for the chosen day and sleep from noon the day before through noon that day. Sleep can adjust training suggestions. Your journal includes imported totals. If you enable Drive backup or export a file, those totals are included. You can remove imported totals in Life and revoke access in Health Connect."
 
 class PrivacyActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

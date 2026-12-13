@@ -25,6 +25,7 @@ fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String
     val selected = LocalDate.parse(date)
     val monday = selected.minusDays(selected.dayOfWeek.value - 1L)
     val trained = j.trainingDays(monday, monday.plusDays(6))
+    if (j.profile.isNotBlank() && date == today) Label("${j.profile}  /  ${j.settings.focus}", Aqua)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         repeat(7) { i ->
             val day = monday.plusDays(i.toLong())

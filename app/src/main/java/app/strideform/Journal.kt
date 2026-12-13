@@ -110,7 +110,9 @@ data class Journal(
     val schedule: Map<String, Routine> = emptyMap(),
     val active: Workout? = null,
     val history: List<Workout> = emptyList(),
-    val cardio: List<Cardio> = emptyList()
+    val cardio: List<Cardio> = emptyList(),
+    val profile: String = "",
+    val drive: DriveLink? = null
 ) {
     fun day(date: String) = days[date] ?: CheckIn()
     fun updateDay(date: String, change: (CheckIn) -> CheckIn) =
