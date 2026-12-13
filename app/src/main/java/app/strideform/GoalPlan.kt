@@ -55,7 +55,7 @@ internal fun Journal.buildPlan(options: PlanOptions, today: String, catalog: Map
     val previous = removeGoal(today)
     val schedule = previous.schedule.toMutableMap()
     val occupied = previous.history.map { it.date }.toSet() + listOfNotNull(active?.date)
-    val filledSlots = previous.meals.map { it.date to it.slot }.toSet()
+    val savedMeals = previous.meals.groupBy { it.date }
     val meals = previous.meals.toMutableList()
     val templates = prefs.templates()
     var index = 0
@@ -75,8 +75,7 @@ internal fun Journal.buildPlan(options: PlanOptions, today: String, catalog: Map
             schedule[date] = base.copy(sets = sets, reps = prefs.targetReps() + progression, planId = goal.id)
         }
         if (options.menu != "None") {
-            meals += dailyMenu(options, catalog, date, offset, goal.id)
-                .filterNot { (date to it.slot) in filledSlots }
+            meals += dailyMenu(options, catalog, date, offset, goal.id, savedMeals[date].orEmpty())
         }
     }
     return previous.copy(settings = prefs, schedule = schedule, meals = meals, goal = goal)
@@ -86,7 +85,9 @@ private data class Ingredient(val id: String, val name: String, val grams: Int)
 
 // Each ID is an SR Legacy entry from the offline food catalog.
 private fun dailyMenu(options: PlanOptions, foods: Map<String, Food>, date: String,
-                      offset: Int, planId: String): List<Meal> {
+                      offset: Int, planId: String, saved: List<Meal>): List<Meal> {
+    val remaining = options.calories?.minus(saved.sumOf { it.kcal })
+    if (remaining != null && remaining <= 0.0) return emptyList()
     val alternate = offset % 2 == 1
     val vegetarian = options.menu == "Vegetarian"
     val highProtein = options.focus == "Muscle"
@@ -110,9 +111,10 @@ private fun dailyMenu(options: PlanOptions, foods: Map<String, Food>, date: Stri
         "Dinner" to listOf(if (alternate) roast else main, potato, broccoli, oil),
         "Snack" to listOf(if (alternate) berries else banana, Ingredient("170567", "Almonds", 30),
             Ingredient("172182", "Cottage cheese", if (highProtein) 180 else 100))
-    )
+    ).filterKeys { slot -> saved.none { it.slot == slot } }
+    if (menu.isEmpty()) return emptyList()
     val kcal = menu.values.flatten().sumOf { foods.getValue(it.id).per100g[0]!! * it.grams / 100 }
-    val scale = options.calories?.div(kcal) ?: 1.0
+    val scale = remaining?.div(kcal) ?: 1.0
     return menu.map { (slot, items) ->
         val portions = items.map { ingredient ->
             val grams = (ingredient.grams * scale).roundToInt().coerceAtLeast(1)

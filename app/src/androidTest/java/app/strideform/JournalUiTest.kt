@@ -85,6 +85,24 @@ class JournalUiTest {
         }
     }
 
+    @Test fun planScalesOnlyUnfilledSlotsToRemainingCalories() {
+        val tomorrow = LocalDate.parse(date).plusDays(1).toString()
+        val breakfast = Meal(date, "Breakfast", "Omelet", 850.0, 40.0, 30.0, 50.0, false)
+        val fruit = breakfast.copy(name = "Fruit", kcal = 150.0, planned = true, id = id())
+        val full = breakfast.copy(date = tomorrow, kcal = 2100.0, planned = true, id = id())
+        ui.runOnIdle { state.value = Journal(meals = listOf(breakfast, fruit, full)) }
+        ui.onNodeWithText("Train").performClick()
+        ui.onNodeWithText("Build a goal plan").performScrollTo().performClick()
+        ui.onNodeWithText("Daily calories (optional)").performScrollTo().performTextInput("2000")
+        ui.onNodeWithText("Add plan to calendar").performScrollTo().performClick()
+        ui.runOnIdle {
+            val today = state.value.meals.filter { it.date == date }
+            assertEquals(listOf(breakfast, fruit), today.filter { it.slot == "Breakfast" })
+            assertEquals(2000.0, today.sumOf { it.kcal }, 15.0)
+            assertEquals(listOf(full), state.value.meals.filter { it.date == tomorrow })
+        }
+    }
+
     @Test fun confirmingTheSameScheduledDayPreservesGoalMembership() {
         val goal = Goal("Muscle", date, date)
         val session = programs.first().copy(planId = goal.id)
