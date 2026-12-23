@@ -1,5 +1,7 @@
 package app.strideform
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.math.RoundingMode
@@ -72,20 +74,24 @@ data class Meal(
     val source: String = "Manual",
     val fiber: Double? = null,
     val sodium: Double? = null,
-    val id: String = id()
+    val id: String = id(),
+    val planId: String? = null
 )
 
 @Serializable
-data class Routine(val name: String, val moves: List<String>, val sets: Int = 3, val reps: Int = 10)
+data class Routine(val name: String, val moves: List<String>, val sets: Int = 3, val reps: Int = 10,
+                   val planId: String? = null)
 
 @Serializable
 data class Lift(val move: String, val kg: Double, val reps: Int, val id: String = id())
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Workout(
     val date: String,
     val routine: Routine,
-    val start: Long = System.currentTimeMillis(),
+    // Omitting a same-millisecond default would reset the timer when restored.
+    @EncodeDefault val start: Long = System.currentTimeMillis(),
     val lifts: List<Lift> = emptyList(),
     val restUntil: Long = 0,
     val minutes: Int = 0,
@@ -110,7 +116,10 @@ data class Journal(
     val schedule: Map<String, Routine> = emptyMap(),
     val active: Workout? = null,
     val history: List<Workout> = emptyList(),
-    val cardio: List<Cardio> = emptyList()
+    val cardio: List<Cardio> = emptyList(),
+    val profile: String = "",
+    val drive: DriveLink? = null,
+    val goal: Goal? = null
 ) {
     fun day(date: String) = days[date] ?: CheckIn()
     fun updateDay(date: String, change: (CheckIn) -> CheckIn) =

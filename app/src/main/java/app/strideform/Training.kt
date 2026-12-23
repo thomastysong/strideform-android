@@ -81,6 +81,7 @@ fun Training(j: Journal, date: String, today: String, save: Save, scroll: Scroll
         WorkoutHero(j, date, today, save) {}
         val suggested = j.schedule[date] ?: j.advise(date).plan
         TextButton(onClick = { preview = suggested }) { Text("View exercises & form") }
+        GoalCard(j, date, today, save)
         if (date <= today) {
             Tile {
                 LineRow("Log cardio", "Run, walk, cycle or swim", Icons.AutoMirrored.Rounded.DirectionsRun, Aqua) { cardio = true }
@@ -103,7 +104,11 @@ fun Training(j: Journal, date: String, today: String, save: Save, scroll: Scroll
             Title("Ready to train")
             Tile { programs.forEach { r -> RoutineRow(r) { preview = r } } }
         } else {
-            Tile { ExerciseList { demo = it } }
+            Tile {
+                ExerciseList("Use this exercise") { name ->
+                    preview = Routine(name, listOf(name), reps = j.settings.targetReps())
+                }
+            }
         }
         if (cardio) CardioEditor(date, { cardio = false }) { entry ->
             save { it.copy(cardio = it.cardio + entry) }
@@ -127,7 +132,10 @@ fun Training(j: Journal, date: String, today: String, save: Save, scroll: Scroll
                 var whenToTrain by remember { mutableStateOf(maxOf(date, today)) }
                 DateButton(whenToTrain, "Plan for ") { whenToTrain = it }
                 OutlinedButton(onClick = {
-                    save { it.copy(schedule = it.schedule + (whenToTrain to r)) }
+                    save { journal ->
+                        if (whenToTrain == date && journal.schedule[date] == r) journal
+                        else journal.copy(schedule = journal.schedule + (whenToTrain to r.copy(planId = null)))
+                    }
                     preview = null
                 }, enabled = whenToTrain >= today) {
                     Text(if (whenToTrain in j.schedule) "Replace scheduled workout" else "Add to schedule")
@@ -144,15 +152,42 @@ private fun RoutineRow(r: Routine, click: () -> Unit) {
 }
 
 @Composable
-private fun ExerciseList(selected: List<String> = emptyList(), pick: (String) -> Unit) {
+private fun ExerciseList(action: String, selected: List<String> = emptyList(),
+                         selectedAction: String = "Remove from routine", pick: (String) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
+    var equipment by rememberSaveable { mutableStateOf("All equipment") }
+    var muscle by rememberSaveable { mutableStateOf("All muscles") }
+    var goal by rememberSaveable { mutableStateOf("All goals") }
+    var guide by rememberSaveable { mutableStateOf<String?>(null) }
     Field("Search exercise, muscle or equipment", search) { search = it }
-    val results = exercises.values.filter { "${it.name} ${it.muscle} ${it.gear}".contains(search.trim(), true) }
-    if (results.isEmpty()) Detail("No matching exercises")
-    results.forEach {
-        LineRow(it.name, "${it.muscle}   •   ${it.gear}",
-            if (it.name in selected) Icons.Rounded.CheckCircle else Icons.Rounded.FitnessCenter,
-            if (it.name in selected) Lime else Muted) { pick(it.name) }
+    Choices(listOf("All goals", "Muscle", "Strength", "Endurance"), goal) { goal = it }
+    Choices(listOf("All equipment", "Free weights", "Machines", "Cables", "Calisthenics"), equipment) { equipment = it }
+    Choices(listOf("All muscles") + exercises.values.map { it.muscle }.distinct().sorted(), muscle) { muscle = it }
+    val results = exercises.values.filter {
+        (equipment == "All equipment" || it.category == equipment) &&
+            (muscle == "All muscles" || it.muscle == muscle) && it.matches(goal) &&
+            "${it.name} ${it.muscle} ${it.gear} ${it.category}".contains(search.trim(), true)
+    }
+    Label(if (results.isEmpty()) "No matching exercises" else "${results.size} exercises  /  Tap to see form", Aqua)
+    results.forEach { item ->
+        val chosen = item.name in selected
+        val label = if (chosen) selectedAction else action
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                LineRow(item.name, "${item.muscle}   •   ${item.gear}", Icons.Rounded.PlayCircleOutline,
+                    if (chosen) Lime else Aqua) { guide = item.name }
+            }
+            IconButton({ pick(item.name) }) {
+                Icon(if (chosen) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline,
+                    "$label · ${item.name}", tint = if (chosen) Lime else White)
+            }
+        }
+    }
+    guide?.let { name ->
+        FormGuide(exercises.getValue(name), if (name in selected) selectedAction else action, {
+            guide = null
+            pick(name)
+        }) { guide = null }
     }
 }
 
@@ -175,8 +210,8 @@ private fun Builder(routines: List<Routine>, close: () -> Unit, create: (Routine
         Action("Save routine  ·  ${moves.size} selected", valid && unique && name.isNotBlank() && moves.isNotEmpty()) {
             create(Routine(name.trim(), moves, sets.toInt(), reps.toInt()))
         }
-        Detail(if (moves.isEmpty()) "Tap exercises in training order" else moves.joinToString("  →  "))
-        ExerciseList(moves) { moves = if (it in moves) moves - it else moves + it }
+        Detail(if (moves.isEmpty()) "Add exercises in training order" else moves.joinToString("  →  "))
+        ExerciseList("Add to routine", moves) { moves = if (it in moves) moves - it else moves + it }
     }
 }
 
@@ -264,7 +299,7 @@ private fun ActiveWorkout(j: Journal, session: Workout, save: Save, scroll: Scro
         OutlinedButton(onClick = { add = true }) { Text("Add exercise") }
     }
     if (add) Sheet("Choose exercise", { add = false }) {
-        ExerciseList(plan.moves) { name ->
+        ExerciseList("Add to workout", plan.moves, "Go to exercise") { name ->
             if (name !in plan.moves) edit { it.copy(routine = plan.copy(moves = plan.moves + name)) }
             move = name
             add = false

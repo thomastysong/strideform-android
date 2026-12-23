@@ -88,7 +88,7 @@ private fun Target(amount: Int, target: Int, unit: String, tint: Color) {
     Detail("$amount of $target $unit")
 }
 
-private data class Food(val name: String, val id: String, val per100g: List<Double?>) {
+internal data class Food(val name: String, val id: String, val per100g: List<Double?>) {
     fun portion(date: String, slot: String, grams: Double, plan: Boolean): Meal {
         val n = per100g.map { it?.times(grams / 100) }
         return Meal(date, slot, "$name · ${grams.fmt()} g", n[0]!!, n[1]!!, n[2]!!, n[3]!!, plan,
@@ -113,7 +113,7 @@ private fun FoodEditor(date: String, plan: Boolean, meals: List<Meal>,
                 if (meals.isEmpty()) Detail("Your saved foods will appear here.")
                 meals.asReversed().distinctBy { it.name }.take(15).forEach { meal ->
                     LineRow(meal.name, "${meal.kcal.roundToInt()} kcal  •  ${meal.source}", Icons.Rounded.Add) {
-                        done(meal.copy(id = id(), date = target, slot = slot, planned = plan))
+                        done(meal.copy(id = id(), date = target, slot = slot, planned = plan, planId = null))
                     }
                 }
             }
@@ -122,7 +122,7 @@ private fun FoodEditor(date: String, plan: Boolean, meals: List<Meal>,
 }
 
 @Composable
-private fun FoodSearch(date: String, slot: String, plan: Boolean, done: (Meal) -> Unit) {
+internal fun foodCatalog(): List<Food> {
     val context = LocalContext.current
     val foods by produceState(initialValue = emptyList<Food>()) {
         value = withContext(Dispatchers.IO) {
@@ -134,6 +134,12 @@ private fun FoodSearch(date: String, slot: String, plan: Boolean, done: (Meal) -
             }
         }
     }
+    return foods
+}
+
+@Composable
+private fun FoodSearch(date: String, slot: String, plan: Boolean, done: (Meal) -> Unit) {
+    val foods = foodCatalog()
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var grams by rememberSaveable { mutableStateOf("100") }

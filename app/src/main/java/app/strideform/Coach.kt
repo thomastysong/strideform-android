@@ -3,7 +3,21 @@ package app.strideform
 import java.time.LocalDate
 import kotlin.math.pow
 
-data class Exercise(val name: String, val muscle: String, val gear: String, val pose: String, val cue: String)
+data class Exercise(val name: String, val muscle: String, val gear: String, val pose: String, val cue: String) {
+    val category get() = when (gear) {
+        "Bodyweight", "Pull-up bar" -> "Calisthenics"
+        "Barbell", "Dumbbells", "Kettlebell" -> "Free weights"
+        "Cable" -> "Cables"
+        else -> "Machines"
+    }
+
+    fun matches(goal: String) = when (goal) {
+        "Strength" -> pose in setOf("squat", "bench", "hinge", "row", "press", "pullup", "legPress", "chestPress")
+        "Muscle" -> pose !in setOf("climber", "super", "kneePush", "crunch")
+        "Endurance" -> gear in setOf("Bodyweight", "Dumbbells", "Kettlebell", "Machine")
+        else -> true
+    }
+}
 
 private const val BW = "Bodyweight"
 private const val DB = "Dumbbells"
@@ -29,7 +43,32 @@ val exercises = listOf(
     Exercise("Barbell row", "Back", BB, "row", "Hinge at your hips and brace. Keep your spine steady. Pull the bar to your lower ribs, then extend your arms slowly."),
     Exercise("Romanian deadlift", "Hamstrings", BB, "hinge", "Start standing with the bar against your thighs. Hinge back, knees soft, bar close. Stop before your back rounds. Drive your hips forward."),
     Exercise("Overhead press", "Shoulders", BB, "press", "Brace glutes and abdomen. Press the bar from your upper chest, moving your chin slightly back to clear it. Finish over midfoot."),
-    Exercise("Barbell curl", "Biceps", BB, "curl", "Keep wrists straight and elbows close to your torso. Curl toward your shoulders without leaning back. Lower with control.")
+    Exercise("Barbell curl", "Biceps", BB, "curl", "Keep wrists straight and elbows close to your torso. Curl toward your shoulders without leaning back. Lower with control."),
+    Exercise("Knee push-up", "Chest", BW, "kneePush", "Pad your knees and keep a straight line from head to knees. Lower your chest with elbows angled back. Press to return."),
+    Exercise("Close-grip push-up", "Triceps", BW, "push", "Place hands just inside shoulder width. Keep elbows close and hips level as you lower. Press the floor away."),
+    Exercise("Mountain climber", "Core", BW, "climber", "Start in a high plank. Draw one knee toward your chest without lifting your hips. Return and alternate legs."),
+    Exercise("Good morning", "Hamstrings", BW, "hinge", "Keep your spine long and knees soft. Push your hips back until you feel tension behind your thighs. Stand by extending your hips."),
+    Exercise("Pull-up", "Back", "Pull-up bar", "pullup", "Grip a secure bar with palms facing away. Draw shoulder blades down, pull elbows toward your ribs and lower without swinging."),
+    Exercise("Chin-up", "Biceps", "Pull-up bar", "pullup", "Use a shoulder-width underhand grip on a secure bar. Lead with your chest, draw elbows down and descend slowly."),
+    Exercise("Dumbbell curl", "Biceps", DB, "curl", "Turn palms forward, brace your torso and keep elbows still. Curl both weights and slowly return to straight arms."),
+    Exercise("Dumbbell calf raise", "Calves", DB, "calf", "Stand on flat ground with the weights by your sides. Rise onto your toes, pause and lower both heels together."),
+    Exercise("Front raise", "Shoulders", DB, "raise", "Keep elbows soft and torso still. Raise light dumbbells in front to shoulder height. Lower without swinging."),
+    Exercise("Triceps kickback", "Triceps", DB, "kick", "Hinge forward and hold upper arms beside your ribs. Straighten your elbows behind you, pause and bend them slowly."),
+    Exercise("Dumbbell bench press", "Chest", DB, "bench", "Plant your feet and brace against the bench. Lower the weights to either side of your chest. Keep forearms vertical as you press up."),
+    Exercise("Barbell lunge", "Quads", BB, "lunge", "Use a rack with safeties. Rest the bar across your upper back, take a short step back and lower under control. Push through your front foot."),
+    Exercise("Close-grip bench press", "Triceps", BB, "bench", "Set safeties or use a spotter. Grip around shoulder width. Keep elbows tucked as the bar lowers to your lower chest. Press up."),
+    Exercise("Kettlebell squat", "Quads", "Kettlebell", "squat", "Hold the bell by the horns near your chest. Sit between your hips with heels down. Drive through both feet to stand."),
+    Exercise("Kettlebell deadlift", "Hamstrings", "Kettlebell", "hinge", "Hold the bell in both hands. Hinge with soft knees, lowering the bell between your legs. Keep your back neutral as you stand."),
+    Exercise("Kettlebell row", "Back", "Kettlebell", "row", "Hinge and brace, supporting your free hand on a bench. Pull the bell toward your hip. Lower with control and switch sides."),
+    Exercise("Leg press", "Quads", "Machine", "legPress", "Set the seat and stops. Keep your back and hips on the pad. Bend your knees toward the chest, then push through the whole foot without locking out."),
+    Exercise("Leg extension", "Quads", "Machine", "extension", "Line your knees up with the pivot. Place the pad above your ankles. Extend your knees smoothly, pause and lower."),
+    Exercise("Seated leg curl", "Hamstrings", "Machine", "legCurl", "Set the roller above your heels. Keep your hips down, bend your knees to draw your heels underneath you and return slowly."),
+    Exercise("Chest press", "Chest", "Machine", "chestPress", "Set handles at chest height. Keep shoulders against the pad, press forward and let the handles return under control."),
+    Exercise("Machine shoulder press", "Shoulders", "Machine", "machinePress", "Set the seat so handles start near shoulder height. Keep ribs down and back supported. Press upward and lower with control."),
+    Exercise("Lat pulldown", "Back", "Cable", "pulldown", "Secure your thighs under the pad. Pull the bar toward your upper chest by driving elbows down. Reach back up without swinging."),
+    Exercise("Seated cable row", "Back", "Cable", "seatedRow", "Brace your feet and sit tall. Pull the handle to your lower ribs, keeping your torso still. Slowly reach forward."),
+    Exercise("Triceps pushdown", "Triceps", "Cable", "pushdown", "Set a high pulley. Pin your elbows at your sides, straighten your arms down toward your thighs and slowly return to a right angle."),
+    Exercise("Cable curl", "Biceps", "Cable", "curl", "Face a low pulley with an underhand grip. Keep elbows by your sides as you curl toward your shoulders. Lower steadily.")
 ).associateBy { it.name }
 
 val programs = listOf(
@@ -54,12 +93,19 @@ private fun distance(day: CheckIn, previous: CheckIn): Double {
         difference(day.work, previous.work, 5.0)
 }
 
+fun Settings.targetReps() = when (focus) {
+    "Strength" -> 6
+    "Endurance" -> 15
+    else -> 10
+}
+
 fun Journal.advise(date: String): Advice {
     val day = day(date)
     val past = history.asReversed().filter { it.date <= date }.sortedByDescending { it.date }
     val pair = when (settings.gear) {
         BW -> programs.takeLast(2)
         DB -> programs.slice(4..5)
+        "Machines" -> machineRoutines
         else -> programs.take(2)
     }
     val cutoff = LocalDate.parse(date).minusDays(1).toString()
@@ -75,11 +121,7 @@ fun Journal.advise(date: String): Advice {
     }.sortedByDescending { it.first }.take(5)
     // Ratings range from -1 (too hard) through 1 (too easy).
     val forecast = neighbors.sumOf { it.first * it.second } / (0.5 + neighbors.sumOf { it.first })
-    val reps = when (settings.focus) {
-        "Strength" -> 6
-        "Endurance" -> 15
-        else -> 10
-    }
+    val reps = settings.targetReps()
     val tired = (day.hours ?: 8.0) < 6 || (day.energy ?: 3) < 3 || (day.soreness ?: 1) >= 4
     val reduce = tired || forecast < -0.3
     val extra = !reduce && forecast > 0.3

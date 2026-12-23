@@ -21,10 +21,12 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String) -> Unit, go: (Int) -> Unit) {
+fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String) -> Unit,
+              go: (Int) -> Unit, profile: () -> Unit) {
     val selected = LocalDate.parse(date)
     val monday = selected.minusDays(selected.dayOfWeek.value - 1L)
     val trained = j.trainingDays(monday, monday.plusDays(6))
+    if (j.profile.isNotBlank() && date == today) Label("${j.profile}  /  ${j.settings.focus}", Aqua)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         repeat(7) { i ->
             val day = monday.plusDays(i.toLong())
@@ -46,7 +48,17 @@ fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String
             }
         }
     }
-    if (date in trained && date !in j.schedule && j.active == null) {
+    val recovery = j.goal?.let { date in it.start..it.end } == true && date !in trained &&
+        date !in j.schedule && j.active == null
+    if (recovery) {
+        Tile {
+            Label("Goal plan", Lime)
+            Title("Recovery day")
+            val next = j.schedule.keys.filter { it > date }.minOrNull()
+            if (next != null) LineRow(j.schedule.getValue(next).name, next, Icons.Rounded.CalendarMonth) { pick(next) }
+            TextButton({ go(1) }) { Text("Train anyway") }
+        }
+    } else if (date in trained && date !in j.schedule && j.active == null) {
         Tile {
             LineRow("Training logged", "Review your sets and progress", Icons.Rounded.CheckCircle) { go(4) }
             OutlinedButton(onClick = { go(1) }) { Text("Train again") }
@@ -64,12 +76,18 @@ fun Dashboard(j: Journal, date: String, today: String, save: Save, pick: (String
         Stat(Icons.Rounded.Restaurant, Aqua, "${meals.sumOf { it.protein }.roundToInt()}g", "Protein") { go(2) }
         Stat(Icons.Rounded.Bedtime, Lilac, day.hours?.let { "${it.fmt()}h" } ?: "—", "Sleep") { go(3) }
     }
+    if (date == today && j.profile.isBlank() && j.drive == null) {
+        Tile {
+            LineRow("Set up your profile", "Create a local profile or restore a backup",
+                Icons.Rounded.AccountCircle, Aqua, profile)
+        }
+    }
     if (date <= today) {
         Tile {
             LineRow(if (day.mood == null) "How are you feeling?" else "Mood  ${day.mood}/5",
                 "Sleep, energy and daily check-in", Icons.Rounded.SentimentSatisfiedAlt, Lilac) { go(3) }
         }
-        if (date !in trained && date !in j.schedule && j.active == null) {
+        if (!recovery && date !in trained && date !in j.schedule && j.active == null) {
             val advice = j.advise(date)
             Tile {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Gap) {

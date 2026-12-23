@@ -18,6 +18,8 @@ dependencyResolutionManagement {
                 includeGroupByRegex 'com[.]android.*'
                 includeGroupByRegex 'androidx.*'
                 includeGroupByRegex 'com[.]google[.]testing.*'
+                includeGroupByRegex 'com[.]google[.]android[.]gms.*'
+                includeGroupByRegex 'com[.]google[.]firebase.*'
             }
         }
         mavenCentral()

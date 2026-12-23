@@ -8,6 +8,86 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class JournalTest {
+    @Test fun hammerCurlTurnsHandsAndDumbbellsTogether() {
+        val hammer = exercises.getValue("Hammer curl")
+        val regular = exercises.getValue("Dumbbell curl")
+        for (step in 0..20) {
+            val t = step / 20f
+            val body = hammer.posture(t)
+            val handles = mutableListOf<Point3>()
+            drawGear(hammer, body) { start, end, radius, _ ->
+                if (radius == 16f) handles += (end - start).unit()
+            }
+            assertEquals(2, handles.size)
+            for ((side, axis) in body.sides.zip(handles)) {
+                assertEquals(0f, axis.x, .001f)
+                assertEquals(1f, axis.dot(side.gripAxis), .001f)
+                val forearm = (side.elbow - side.grip).unit()
+                assertEquals(0f, axis.dot(forearm), .001f)
+                assertTrue(axis.cross(forearm).x * side.grip.x < 0f)
+            }
+            assertTrue(regular.posture(t).sides.all { it.gripAxis == right })
+        }
+    }
+
+    @Test fun floorPressStopsWithUpperArmsOnFloorAndForearmsVertical() {
+        val press = exercises.getValue("Floor press")
+        for (step in 0..20) {
+            for (side in press.posture(step / 20f).sides) {
+                assertTrue(side.elbow.y >= 43.9f)
+                if (step == 20) {
+                    assertEquals(44f, side.elbow.y, .1f)
+                    assertEquals(side.elbow.x, side.grip.x, .1f)
+                    assertEquals(side.elbow.z, side.grip.z, .1f)
+                }
+            }
+        }
+    }
+
+    @Test fun pushUpSupportsStayPlantedThroughTheRep() {
+        for (name in listOf("Push-up", "Close-grip push-up", "Knee push-up")) {
+            val exercise = exercises.getValue(name)
+            val start = exercise.posture(0f)
+            for (step in 1..20) {
+                val body = exercise.posture(step / 20f)
+                for ((before, now) in start.sides.zip(body.sides)) {
+                    assertEquals(name, 0f, (now.grip - before.grip).length(), .01f)
+                    if (name == "Knee push-up") {
+                        assertEquals(name, 0f, (now.knee - before.knee).length(), .01f)
+                    } else {
+                        assertEquals(name, before.sole, now.sole)
+                        assertEquals(name, 0f, (now.ankle - before.ankle).length(), .01f)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun eachExerciseHasTwoAnimatedPosesAndCues() {
+        assertEquals(45, exercises.size)
+        for (exercise in exercises.values) {
+            val anatomy = exercise.anatomy()
+            assertTrue(anatomy.colors.any { it == 2f })
+            assertNotEquals(exercise.name, exercise.posture(0f), exercise.posture(1f))
+            val camera = Camera(exercise)
+            for (step in 0..20) {
+                val body = exercise.posture(step / 20f)
+                val markers = exercise.contacts(body)
+                assertTrue(markers.isNotEmpty())
+                assertTrue(markers.all { it.length().isFinite() })
+                for (side in body.sides) {
+                    assertEquals(exercise.name, 300f, (side.elbow - side.shoulder).length(), 1f)
+                    assertEquals(exercise.name, 300f, (side.elbow - side.grip).length(), 22f)
+                    assertEquals(exercise.name, 425f, (side.knee - side.hip).length(), 15f)
+                    assertEquals(exercise.name, 385f, (side.knee - side.ankle).length(), 22f)
+                }
+                val scene = Scene(body, anatomy.yaw, false)
+                assertTrue(camera.projection(scene, 1f).all { it.isFinite() })
+            }
+            assertTrue(exercise.cue.isNotBlank())
+        }
+    }
+
     private val date = "2026-06-09"
     private val yesterday = "2026-06-08"
     private val plan = programs.first()
